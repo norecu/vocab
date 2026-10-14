@@ -1,6 +1,8 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Noto_Sans, Noto_Sans_KR, Noto_Serif_KR } from 'next/font/google'
+import { SiteHeader } from '@/components/vocab/site-header'
+import { VocabProvider } from '@/lib/vocab-store'
 import './globals.css'
 
 const notoSansLatin = Noto_Sans({
@@ -59,7 +61,10 @@ export default function RootLayout({
   return (
     <html lang="ko" className={`${notoSans.variable} ${notoSerif.variable} ${notoSansLatin.variable}`}>
       <body className="font-sans antialiased">
-        {children}
+        <VocabProvider>
+          <SiteHeader />
+          <main>{children}</main>
+        </VocabProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

@@ -60,7 +60,7 @@ export function Flashcard({
             <p className="font-serif text-5xl font-semibold tracking-tight text-balance sm:text-6xl">
               {word.word}
             </p>
-            <p className="text-base text-muted-foreground">{word.ipa}</p>
+            {word.ipa && <p className="text-base text-muted-foreground">{word.ipa}</p>}
             <span className="absolute bottom-5 flex items-center gap-1.5 text-xs text-muted-foreground">
               <RotateCw className="size-3.5" aria-hidden="true" />
               눌러서 뜻 보기
@@ -71,13 +71,17 @@ export function Flashcard({
             <p className="font-serif text-3xl font-semibold text-balance sm:text-4xl">
               {word.meaning}
             </p>
-            <div className="h-px w-12 bg-primary-foreground/40" />
-            <div className="flex flex-col gap-1.5">
-              <p className="text-base italic text-pretty">{word.example}</p>
-              <p className="text-sm text-primary-foreground/80 text-pretty">
-                {word.translation}
-              </p>
-            </div>
+            {word.example && (
+              <>
+                <div className="h-px w-12 bg-primary-foreground/40" />
+                <div className="flex flex-col gap-1.5">
+                  <p className="text-base italic text-pretty">{word.example}</p>
+                  <p className="text-sm text-primary-foreground/80 text-pretty">
+                    {word.translation}
+                  </p>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </button>

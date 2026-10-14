@@ -1,9 +1,5 @@
-import { VocabApp } from '@/components/vocab/vocab-app'
+import { Dashboard } from '@/components/vocab/dashboard'
 
 export default function Page() {
-  return (
-    <main className="min-h-screen">
-      <VocabApp />
-    </main>
-  )
+  return <Dashboard />
 }
