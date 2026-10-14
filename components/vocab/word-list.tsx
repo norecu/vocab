@@ -1,18 +1,13 @@
 import { Check, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { meaningText, type Level, type Word } from '@/lib/words'
-
-export type LevelFilter = Level | '전체'
+import { meaningText, posText, type Word } from '@/lib/words'
 
 type WordListProps = {
   words: Word[]
   activeId: number | undefined
   knownIds: Set<number>
   query: string
-  level: LevelFilter
-  levelOptions: LevelFilter[]
   onQueryChange: (value: string) => void
-  onLevelChange: (value: LevelFilter) => void
   onSelect: (id: number) => void
 }
 
@@ -21,10 +16,7 @@ export function WordList({
   activeId,
   knownIds,
   query,
-  level,
-  levelOptions,
   onQueryChange,
-  onLevelChange,
   onSelect,
 }: WordListProps) {
   return (
@@ -49,25 +41,6 @@ export function WordList({
             className="h-11 w-full rounded-full border border-input bg-card pl-11 pr-4 text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-ring/30"
           />
         </label>
-
-        <div className="flex flex-wrap gap-2" role="group" aria-label="난이도 필터">
-          {levelOptions.map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => onLevelChange(option)}
-              aria-pressed={level === option}
-              className={cn(
-                'h-8 rounded-full px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-                level === option
-                  ? 'bg-foreground text-background'
-                  : 'border border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground',
-              )}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
       </div>
 
       {words.length === 0 ? (
@@ -100,12 +73,9 @@ export function WordList({
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex items-baseline gap-2">
                       <span className="font-serif text-lg font-semibold">{word.word}</span>
-                      <span className="text-xs text-muted-foreground">{word.pos}</span>
+                      <span className="text-xs text-muted-foreground">{posText(word)}</span>
                     </span>
                     <span className="truncate text-sm text-muted-foreground">{meaningText(word)}</span>
-                  </span>
-                  <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">
-                    {word.level}
                   </span>
                   <span
                     className={cn(

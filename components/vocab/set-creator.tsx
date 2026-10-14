@@ -4,11 +4,21 @@ import { useMemo, useState } from 'react'
 import { Plus, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useVocab, type NewWordInput } from '@/lib/vocab-store'
-import { levels, meaningText, type Level } from '@/lib/words'
+import { meaningText, partsOfSpeech, type Sense } from '@/lib/words'
 
 type SetCreatorProps = {
   onCreated: (id: string) => void
   onCancel: () => void
+}
+
+function withMeaning(senses: Sense[], pos: string, meaning: string): Sense[] {
+  if (senses.some((sense) => sense.pos === pos && sense.meanings.includes(meaning))) return senses
+  if (senses.some((sense) => sense.pos === pos)) {
+    return senses.map((sense) =>
+      sense.pos === pos ? { ...sense, meanings: [...sense.meanings, meaning] } : sense,
+    )
+  }
+  return [...senses, { pos, meanings: [meaning] }]
 }
 
 const fieldClass =
@@ -23,8 +33,8 @@ export function SetCreator({ onCreated, onCancel }: SetCreatorProps) {
   const [pending, setPending] = useState<NewWordInput[]>([])
   const [draftWord, setDraftWord] = useState('')
   const [draftMeaning, setDraftMeaning] = useState('')
-  const [draftMeanings, setDraftMeanings] = useState<string[]>([])
-  const [draftLevel, setDraftLevel] = useState<Level>('기초')
+  const [draftSenses, setDraftSenses] = useState<Sense[]>([])
+  const [draftPos, setDraftPos] = useState<string>(partsOfSpeech[0])
 
   const filtered = useMemo(() => {
     const keyword = query.trim().toLowerCase()
@@ -37,7 +47,10 @@ export function SetCreator({ onCreated, onCancel }: SetCreatorProps) {
   const total = selected.size + pending.length
   const canSubmit = name.trim() !== '' && total > 0
   const canAddMeaning = draftMeaning.trim() !== ''
-  const canAddDraft = draftWord.trim() !== '' && (draftMeanings.length > 0 || canAddMeaning)
+  const canAddDraft = draftWord.trim() !== '' && (draftSenses.length > 0 || canAddMeaning)
+  const draftChips = draftSenses.flatMap((sense) =>
+    sense.meanings.map((meaning) => ({ pos: sense.pos, meaning })),
+  )
 
   const toggleWord = (id: number) => {
     setSelected((previous) => {
@@ -51,19 +64,30 @@ export function SetCreator({ onCreated, onCancel }: SetCreatorProps) {
   const addMeaning = () => {
     const value = draftMeaning.trim()
     if (value === '') return
-    setDraftMeanings((previous) => (previous.includes(value) ? previous : [...previous, value]))
+    setDraftSenses((previous) => withMeaning(previous, draftPos, value))
     setDraftMeaning('')
   }
 
   const addDraft = () => {
     if (!canAddDraft) return
     const value = draftMeaning.trim()
-    const meanings =
-      value !== '' && !draftMeanings.includes(value) ? [...draftMeanings, value] : draftMeanings
-    setPending((previous) => [...previous, { word: draftWord, meanings, level: draftLevel }])
+    const senses = value !== '' ? withMeaning(draftSenses, draftPos, value) : draftSenses
+    setPending((previous) => [...previous, { word: draftWord, senses }])
     setDraftWord('')
     setDraftMeaning('')
-    setDraftMeanings([])
+    setDraftSenses([])
+  }
+
+  const removeChip = (pos: string, meaning: string) => {
+    setDraftSenses((previous) =>
+      previous
+        .map((sense) =>
+          sense.pos === pos
+            ? { ...sense, meanings: sense.meanings.filter((item) => item !== meaning) }
+            : sense,
+        )
+        .filter((sense) => sense.meanings.length > 0),
+    )
   }
 
   const submit = () => {
@@ -155,7 +179,6 @@ export function SetCreator({ onCreated, onCancel }: SetCreatorProps) {
                     <span className="font-serif text-base font-semibold">{word.word}</span>
                     <span className="truncate text-sm text-muted-foreground">{meaningText(word)}</span>
                   </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{word.level}</span>
                 </label>
               </li>
             ))
@@ -200,20 +223,18 @@ export function SetCreator({ onCreated, onCancel }: SetCreatorProps) {
               </button>
             </div>
           </div>
-          {draftMeanings.length > 0 && (
+          {draftChips.length > 0 && (
             <ul className="flex flex-wrap gap-2" aria-label="추가한 뜻">
-              {draftMeanings.map((meaning, index) => (
+              {draftChips.map(({ pos, meaning }) => (
                 <li
-                  key={meaning}
+                  key={`${pos}-${meaning}`}
                   className="flex items-center gap-1.5 rounded-full border border-border bg-secondary py-1 pl-3 pr-1.5 text-sm"
                 >
-                  <span className="text-xs text-muted-foreground tabular-nums">{index + 1}</span>
+                  <span className="text-xs text-muted-foreground">{pos}</span>
                   <span>{meaning}</span>
                   <button
                     type="button"
-                    onClick={() =>
-                      setDraftMeanings((previous) => previous.filter((item) => item !== meaning))
-                    }
+                    onClick={() => removeChip(pos, meaning)}
                     aria-label={`${meaning} 뜻 삭제`}
                     className="flex size-5 items-center justify-center rounded-full hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring"
                   >
@@ -224,21 +245,21 @@ export function SetCreator({ onCreated, onCancel }: SetCreatorProps) {
             </ul>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-2" role="group" aria-label="난이도">
-              {levels.map((level) => (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="품사">
+              {partsOfSpeech.map((pos) => (
                 <button
-                  key={level}
+                  key={pos}
                   type="button"
-                  onClick={() => setDraftLevel(level)}
-                  aria-pressed={draftLevel === level}
+                  onClick={() => setDraftPos(pos)}
+                  aria-pressed={draftPos === pos}
                   className={cn(
                     'h-8 rounded-full px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-                    draftLevel === level
+                    draftPos === pos
                       ? 'bg-foreground text-background'
                       : 'border border-border text-muted-foreground hover:bg-secondary hover:text-foreground',
                   )}
                 >
-                  {level}
+                  {pos}
                 </button>
               ))}
             </div>
@@ -262,7 +283,7 @@ export function SetCreator({ onCreated, onCancel }: SetCreatorProps) {
                 className="flex items-center gap-2 rounded-full bg-accent py-1.5 pl-4 pr-2 text-sm text-accent-foreground"
               >
                 <span className="font-medium">{entry.word}</span>
-                <span className="opacity-70">{entry.meanings.join(', ')}</span>
+                <span className="opacity-70">{entry.senses.flatMap((sense) => sense.meanings).join(', ')}</span>
                 <button
                   type="button"
                   onClick={() => setPending((previous) => previous.filter((_, i) => i !== index))}

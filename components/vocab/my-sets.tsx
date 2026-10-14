@@ -3,17 +3,51 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useVocab } from '@/lib/vocab-store'
+import { useVocab, type WordSet } from '@/lib/vocab-store'
 import { PageHeading } from './page-heading'
 import { SetCreator } from './set-creator'
-import { SetDetail } from './set-detail'
+import { SetDetail, type HideMode } from './set-detail'
+
+const tabClass =
+  '-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
+
+function SetTab({ set, active, onSelect }: { set: WordSet; active: boolean; onSelect: () => void }) {
+  return (
+    <li className="shrink-0">
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-current={active ? 'page' : undefined}
+        className={cn(
+          tabClass,
+          active
+            ? 'border-foreground font-semibold text-foreground'
+            : 'border-transparent text-muted-foreground hover:text-foreground',
+        )}
+      >
+        <span className="whitespace-nowrap">{set.name}</span>
+        <span
+          className={cn(
+            'rounded-full px-2 py-0.5 text-xs tabular-nums',
+            active ? 'bg-foreground text-background' : 'bg-secondary',
+          )}
+        >
+          {set.wordIds.length}
+        </span>
+      </button>
+    </li>
+  )
+}
 
 export function MySets({ initialCreating }: { initialCreating: boolean }) {
   const { sets, deleteSet } = useVocab()
   const [selectedId, setSelectedId] = useState<string | undefined>(sets[0]?.id)
   const [creating, setCreating] = useState(initialCreating)
+  const [hideMode, setHideMode] = useState<HideMode>('off')
 
   const selected = sets.find((set) => set.id === selectedId) ?? sets[0]
+  const lockedSets = sets.filter((set) => set.locked)
+  const customSets = sets.filter((set) => !set.locked)
 
   const select = (id: string) => {
     setSelectedId(id)
@@ -31,41 +65,31 @@ export function MySets({ initialCreating }: { initialCreating: boolean }) {
 
         <nav aria-label="단어 세트" className="-mx-6 border-b border-border">
           <ul className="flex items-end gap-1 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {sets.map((set) => {
-              const active = !creating && set.id === selected?.id
-              return (
-                <li key={set.id} className="shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => select(set.id)}
-                    aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      '-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                      active
-                        ? 'border-foreground font-semibold text-foreground'
-                        : 'border-transparent text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    <span className="whitespace-nowrap">{set.name}</span>
-                    <span
-                      className={cn(
-                        'rounded-full px-2 py-0.5 text-xs tabular-nums',
-                        active ? 'bg-foreground text-background' : 'bg-secondary',
-                      )}
-                    >
-                      {set.wordIds.length}
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
+            {lockedSets.map((set) => (
+              <SetTab
+                key={set.id}
+                set={set}
+                active={!creating && set.id === selected?.id}
+                onSelect={() => select(set.id)}
+              />
+            ))}
+            <li aria-hidden="true" className="mx-2 mb-3 h-5 w-px shrink-0 bg-border" />
+            {customSets.map((set) => (
+              <SetTab
+                key={set.id}
+                set={set}
+                active={!creating && set.id === selected?.id}
+                onSelect={() => select(set.id)}
+              />
+            ))}
             <li className="shrink-0">
               <button
                 type="button"
                 onClick={() => setCreating(true)}
                 aria-current={creating ? 'page' : undefined}
                 className={cn(
-                  '-mb-px flex items-center gap-1.5 border-b-2 px-4 py-3 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                  tabClass,
+                  'gap-1.5',
                   creating
                     ? 'border-foreground font-semibold text-foreground'
                     : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -90,16 +114,14 @@ export function MySets({ initialCreating }: { initialCreating: boolean }) {
         <SetDetail
           key={selected.id}
           set={selected}
+          hideMode={hideMode}
+          onHideModeChange={setHideMode}
           onDelete={(id) => {
             deleteSet(id)
             setSelectedId(undefined)
           }}
         />
-      ) : (
-        <p className="rounded-2xl border border-dashed border-border py-20 text-center text-sm text-muted-foreground">
-          세트를 만들어 단어장을 시작해 보세요.
-        </p>
-      )}
+      ) : null}
     </div>
   )
 }

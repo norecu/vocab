@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, RotateCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { Word } from '@/lib/words'
+import { posText, type Word } from '@/lib/words'
 
 type FlashcardProps = {
   word: Word
@@ -55,7 +55,7 @@ export function Flashcard({
         >
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-3xl border border-border bg-card px-8 text-center shadow-[0_1px_0_oklch(1_0_0),0_24px_48px_-28px_oklch(0.4_0.08_50/0.35)] [backface-visibility:hidden]">
             <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium tracking-wide text-secondary-foreground">
-              {word.level} · {word.pos}
+              {posText(word)}
             </span>
             <p className="font-serif text-5xl font-semibold tracking-tight text-balance sm:text-6xl">
               {word.word}
@@ -68,14 +68,21 @@ export function Flashcard({
           </div>
 
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 rounded-3xl border border-primary/20 bg-primary px-8 text-center text-primary-foreground shadow-[0_24px_48px_-28px_oklch(0.4_0.12_38/0.6)] [backface-visibility:hidden] [transform:rotateY(180deg)]">
-            <div className="flex flex-col gap-1.5">
-              {word.meanings.map((meaning) => (
-                <p
-                  key={meaning}
-                  className="font-serif text-3xl font-semibold text-balance sm:text-4xl"
-                >
-                  {meaning}
-                </p>
+            <div className="flex flex-col gap-4">
+              {word.senses.map((sense, index) => (
+                <div key={`${sense.pos}-${index}`} className="flex flex-col items-center gap-1.5">
+                  <span className="rounded-full bg-primary-foreground/15 px-2.5 py-0.5 text-xs">
+                    {sense.pos}
+                  </span>
+                  {sense.meanings.map((meaning) => (
+                    <p
+                      key={meaning}
+                      className="font-serif text-2xl font-semibold text-balance sm:text-3xl"
+                    >
+                      {meaning}
+                    </p>
+                  ))}
+                </div>
               ))}
             </div>
             {word.example && (

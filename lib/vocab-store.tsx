@@ -9,17 +9,19 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { levels, words as baseWords, type Level, type Word } from './words'
+import { words as baseWords, type Sense, type Word } from './words'
+
+export const ALL_SET_ID = 'all'
 
 export type WordSet = {
   id: string
   name: string
   description: string
   wordIds: number[]
-  preset: boolean
+  locked: boolean
 }
 
-export type NewWordInput = { word: string; meanings: string[]; level: Level }
+export type NewWordInput = { word: string; senses: Sense[] }
 
 export type NewSetInput = {
   name: string
@@ -28,44 +30,49 @@ export type NewSetInput = {
   newWords: NewWordInput[]
 }
 
+export type SetUpdate = {
+  name: string
+  description: string
+  wordIds: number[]
+}
+
+type StoredSet = Omit<WordSet, 'locked'>
+
 type VocabContextValue = {
   words: Word[]
   sets: WordSet[]
   knownIds: Set<number>
   toggleKnown: (id: number) => void
   createSet: (input: NewSetInput) => string
+  updateSet: (id: string, update: SetUpdate) => void
   deleteSet: (id: string) => void
   getSetWords: (id: string) => Word[]
-}
-
-const presetMeta: Record<Level, { name: string; description: string }> = {
-  기초: { name: '기초 다지기', description: '일상에서 자주 만나는 기본 어휘' },
-  중급: { name: '중급 확장', description: '표현의 폭을 넓혀 주는 중급 어휘' },
-  고급: { name: '고급 어휘', description: '글과 대화에 깊이를 더하는 고급 어휘' },
-}
-
-function buildPresetSets(): WordSet[] {
-  return levels
-    .map((level) => ({
-      id: `preset-${level}`,
-      name: presetMeta[level].name,
-      description: presetMeta[level].description,
-      wordIds: baseWords.filter((word) => word.level === level).map((word) => word.id),
-      preset: true,
-    }))
-    .filter((set) => set.wordIds.length > 0)
 }
 
 const VocabContext = createContext<VocabContextValue | null>(null)
 
 export function VocabProvider({ children }: { children: ReactNode }) {
   const [words, setWords] = useState<Word[]>(baseWords)
-  const [sets, setSets] = useState<WordSet[]>(buildPresetSets)
+  const [customSets, setCustomSets] = useState<StoredSet[]>([])
   const [knownIds, setKnownIds] = useState<Set<number>>(() => new Set())
   const nextWordId = useRef(1000)
   const nextSetId = useRef(1)
 
   const wordsById = useMemo(() => new Map(words.map((word) => [word.id, word])), [words])
+
+  const sets = useMemo<WordSet[]>(
+    () => [
+      {
+        id: ALL_SET_ID,
+        name: '전체',
+        description: '내가 가진 모든 단어가 모여 있어요.',
+        wordIds: words.map((word) => word.id),
+        locked: true,
+      },
+      ...customSets.map((set) => ({ ...set, locked: false })),
+    ],
+    [words, customSets],
+  )
 
   const toggleKnown = useCallback((id: number) => {
     setKnownIds((previous) => {
@@ -80,30 +87,42 @@ export function VocabProvider({ children }: { children: ReactNode }) {
     const created: Word[] = input.newWords.map((entry) => ({
       id: nextWordId.current++,
       word: entry.word.trim(),
-      meanings: entry.meanings.map((meaning) => meaning.trim()).filter(Boolean),
-      level: entry.level,
+      senses: entry.senses,
       ipa: '',
-      pos: '직접 추가',
       example: '',
       translation: '',
     }))
     const id = `set-${nextSetId.current++}`
     setWords((previous) => [...previous, ...created])
-    setSets((previous) => [
+    setCustomSets((previous) => [
       ...previous,
       {
         id,
         name: input.name.trim(),
         description: input.description.trim(),
         wordIds: [...input.wordIds, ...created.map((word) => word.id)],
-        preset: false,
       },
     ])
     return id
   }, [])
 
+  const updateSet = useCallback((id: string, update: SetUpdate) => {
+    setCustomSets((previous) =>
+      previous.map((set) =>
+        set.id === id
+          ? {
+              ...set,
+              name: update.name.trim(),
+              description: update.description.trim(),
+              wordIds: update.wordIds,
+            }
+          : set,
+      ),
+    )
+  }, [])
+
   const deleteSet = useCallback((id: string) => {
-    setSets((previous) => previous.filter((set) => set.id !== id || set.preset))
+    setCustomSets((previous) => previous.filter((set) => set.id !== id))
   }, [])
 
   const getSetWords = useCallback(
@@ -119,8 +138,17 @@ export function VocabProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo<VocabContextValue>(
-    () => ({ words, sets, knownIds, toggleKnown, createSet, deleteSet, getSetWords }),
-    [words, sets, knownIds, toggleKnown, createSet, deleteSet, getSetWords],
+    () => ({
+      words,
+      sets,
+      knownIds,
+      toggleKnown,
+      createSet,
+      updateSet,
+      deleteSet,
+      getSetWords,
+    }),
+    [words, sets, knownIds, toggleKnown, createSet, updateSet, deleteSet, getSetWords],
   )
 
   return <VocabContext.Provider value={value}>{children}</VocabContext.Provider>

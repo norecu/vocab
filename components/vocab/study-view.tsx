@@ -1,14 +1,12 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { levels, meaningText } from '@/lib/words'
+import { meaningText } from '@/lib/words'
 import { useVocab } from '@/lib/vocab-store'
 import { Flashcard } from './flashcard'
 import { PageHeading } from './page-heading'
 import { SetPicker } from './set-picker'
-import { WordList, type LevelFilter } from './word-list'
-
-const levelOptions: LevelFilter[] = ['전체', ...levels]
+import { WordList } from './word-list'
 
 export function StudyView({ initialSetId }: { initialSetId?: string }) {
   const { sets, knownIds, toggleKnown, getSetWords } = useVocab()
@@ -16,7 +14,6 @@ export function StudyView({ initialSetId }: { initialSetId?: string }) {
     () => sets.find((set) => set.id === initialSetId)?.id ?? sets[0]?.id,
   )
   const [query, setQuery] = useState('')
-  const [level, setLevel] = useState<LevelFilter>('전체')
   const [activeId, setActiveId] = useState<number | undefined>(undefined)
 
   const currentSet = sets.find((set) => set.id === setId) ?? sets[0]
@@ -24,15 +21,13 @@ export function StudyView({ initialSetId }: { initialSetId?: string }) {
   const filtered = useMemo(() => {
     if (!currentSet) return []
     const keyword = query.trim().toLowerCase()
-    return getSetWords(currentSet.id).filter((word) => {
-      const matchesLevel = level === '전체' || word.level === level
-      const matchesQuery =
+    return getSetWords(currentSet.id).filter(
+      (word) =>
         keyword === '' ||
         word.word.toLowerCase().includes(keyword) ||
-        meaningText(word).includes(keyword)
-      return matchesLevel && matchesQuery
-    })
-  }, [currentSet, getSetWords, query, level])
+        meaningText(word).includes(keyword),
+    )
+  }, [currentSet, getSetWords, query])
 
   const foundIndex = filtered.findIndex((word) => word.id === activeId)
   const currentIndex = foundIndex === -1 ? 0 : foundIndex
@@ -42,7 +37,6 @@ export function StudyView({ initialSetId }: { initialSetId?: string }) {
     setSetId(id)
     setActiveId(undefined)
     setQuery('')
-    setLevel('전체')
   }
 
   const move = (step: number) => {
@@ -87,10 +81,7 @@ export function StudyView({ initialSetId }: { initialSetId?: string }) {
             activeId={current?.id}
             knownIds={knownIds}
             query={query}
-            level={level}
-            levelOptions={levelOptions}
             onQueryChange={setQuery}
-            onLevelChange={setLevel}
             onSelect={setActiveId}
           />
         </div>

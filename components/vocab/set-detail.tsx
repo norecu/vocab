@@ -2,12 +2,13 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { BookOpenCheck, Check, Eye, Gamepad2, Trash2 } from 'lucide-react'
+import { BookOpenCheck, Check, Eye, Gamepad2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useVocab, type WordSet } from '@/lib/vocab-store'
-import type { Word } from '@/lib/words'
+import type { Sense, Word } from '@/lib/words'
+import { SetSettings } from './set-settings'
 
-type HideMode = 'off' | 'meaning' | 'word'
+export type HideMode = 'off' | 'meaning' | 'word'
 
 const hideOptions: { value: HideMode; label: string }[] = [
   { value: 'off', label: '가리기 끄기' },
@@ -17,68 +18,82 @@ const hideOptions: { value: HideMode; label: string }[] = [
 
 type SetDetailProps = {
   set: WordSet
+  hideMode: HideMode
+  onHideModeChange: (mode: HideMode) => void
   onDelete: (id: string) => void
 }
 
+const faceClass =
+  'col-start-1 row-start-1 min-w-0 transition-transform duration-[250ms] ease-in-out [backface-visibility:hidden] motion-reduce:transition-none'
+
 type FlipCellProps = {
+  interactive: boolean
   covered: boolean
-  active: boolean
   label: string
   onToggle: () => void
   children: ReactNode
 }
 
-function FlipCell({ covered, active, label, onToggle, children }: FlipCellProps) {
-  if (!active) return <div className="min-w-0">{children}</div>
-
+function FlipCell({ interactive, covered, label, onToggle, children }: FlipCellProps) {
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-pressed={!covered}
-      aria-label={covered ? `${label} 보기` : `${label} 다시 가리기`}
-      className="relative block min-w-0 cursor-pointer rounded-lg text-left [perspective:600px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-    >
-      <span
-        aria-hidden={covered}
-        className={cn(
-          'block origin-center transition-[transform,opacity] duration-300 ease-in-out [backface-visibility:hidden] motion-reduce:transition-none',
-          covered ? 'pointer-events-none opacity-0 [transform:rotateX(90deg)]' : 'opacity-100',
-        )}
-      >
-        {children}
-      </span>
-      <span
-        aria-hidden="true"
-        className={cn(
-          'absolute inset-0 flex items-center transition-opacity duration-200 motion-reduce:transition-none',
-          covered ? 'opacity-100 delay-150' : 'opacity-0',
-        )}
-      >
-        <span className="h-2.5 w-full max-w-28 rounded-full bg-muted" />
-      </span>
-    </button>
+    <div className="relative min-w-0">
+      <div className="grid min-w-0 [perspective:700px]">
+        <div
+          inert={covered}
+          aria-hidden={covered}
+          className={cn(
+            faceClass,
+            covered
+              ? 'delay-0 [transform:rotateX(-90deg)]'
+              : 'delay-[250ms] [transform:rotateX(0deg)]',
+          )}
+        >
+          {children}
+        </div>
+        <div
+          aria-hidden="true"
+          className={cn(
+            faceClass,
+            'flex items-center',
+            covered
+              ? 'delay-[250ms] [transform:rotateX(0deg)]'
+              : 'delay-0 [transform:rotateX(90deg)]',
+          )}
+        >
+          <span className="h-2.5 w-24 rounded-full bg-muted" />
+        </div>
+      </div>
+      {interactive && (
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-pressed={!covered}
+          aria-label={covered ? `${label} 보기` : `${label} 다시 가리기`}
+          className="absolute -inset-y-2 -inset-x-2 z-10 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+        />
+      )}
+    </div>
   )
 }
 
 function WordCell({ word }: { word: Word }) {
   return (
-    <span className="flex items-baseline gap-2">
+    <span className="flex flex-col gap-0.5">
       <span className="font-serif text-lg font-semibold">{word.word}</span>
-      <span className="text-xs text-muted-foreground">{word.pos}</span>
+      {word.ipa && <span className="text-xs text-muted-foreground">{word.ipa}</span>}
     </span>
   )
 }
 
-function MeaningCell({ meanings }: { meanings: string[] }) {
-  if (meanings.length === 1) {
-    return <span className="block text-pretty">{meanings[0]}</span>
+function SenseMeanings({ sense }: { sense: Sense }) {
+  if (sense.meanings.length === 1) {
+    return <p className="leading-6 text-pretty">{sense.meanings[0]}</p>
   }
   return (
-    <ol className="flex flex-col gap-0.5">
-      {meanings.map((meaning, index) => (
-        <li key={meaning} className="flex gap-2 text-pretty">
-          <span className="w-3 shrink-0 text-xs leading-6 text-muted-foreground tabular-nums">
+    <ol className="flex flex-col">
+      {sense.meanings.map((meaning, index) => (
+        <li key={meaning} className="flex gap-2 leading-6 text-pretty">
+          <span className="w-3 shrink-0 text-xs text-muted-foreground tabular-nums">
             {index + 1}
           </span>
           <span>{meaning}</span>
@@ -88,19 +103,35 @@ function MeaningCell({ meanings }: { meanings: string[] }) {
   )
 }
 
-export function SetDetail({ set, onDelete }: SetDetailProps) {
+function MeaningCell({ senses }: { senses: Sense[] }) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {senses.map((sense, index) => (
+        <li key={`${sense.pos}-${index}`} className="flex items-start gap-3">
+          <span className="mt-0.5 w-12 shrink-0 rounded-full bg-secondary py-0.5 text-center text-[11px] leading-5 text-secondary-foreground">
+            {sense.pos}
+          </span>
+          <div className="min-w-0 flex-1">
+            <SenseMeanings sense={sense} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function SetDetail({ set, hideMode, onHideModeChange, onDelete }: SetDetailProps) {
   const { knownIds, toggleKnown, getSetWords } = useVocab()
-  const [confirming, setConfirming] = useState(false)
-  const [hideMode, setHideMode] = useState<HideMode>('off')
   const [revealed, setRevealed] = useState<Set<number>>(new Set())
 
   const setWords = getSetWords(set.id)
   const known = setWords.filter((word) => knownIds.has(word.id)).length
   const swapped = hideMode === 'word'
   const hiding = hideMode !== 'off'
+  const allRevealed = setWords.length > 0 && setWords.every((word) => revealed.has(word.id))
 
   const changeMode = (mode: HideMode) => {
-    setHideMode(mode)
+    onHideModeChange(mode)
     setRevealed(new Set())
   }
 
@@ -113,8 +144,8 @@ export function SetDetail({ set, onDelete }: SetDetailProps) {
     })
   }
 
-  const revealAll = () => setRevealed(new Set(setWords.map((word) => word.id)))
-  const coverAll = () => setRevealed(new Set())
+  const toggleAll = () =>
+    setRevealed(allRevealed ? new Set() : new Set(setWords.map((word) => word.id)))
 
   return (
     <section aria-label={`${set.name} 상세`} className="flex flex-col gap-6">
@@ -128,7 +159,7 @@ export function SetDetail({ set, onDelete }: SetDetailProps) {
             {setWords.length}개 단어 · {known}개 외움
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Link
             href={`/study?set=${set.id}`}
             className="flex h-10 items-center gap-1.5 rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -143,6 +174,11 @@ export function SetDetail({ set, onDelete }: SetDetailProps) {
             <Gamepad2 className="size-4" aria-hidden="true" />
             게임
           </Link>
+          {!set.locked && (
+            <div className="ml-2">
+              <SetSettings set={set} onDelete={onDelete} />
+            </div>
+          )}
         </div>
       </div>
 
@@ -171,14 +207,16 @@ export function SetDetail({ set, onDelete }: SetDetailProps) {
         </div>
         {hiding && (
           <div className="flex items-center gap-3 text-sm">
-            <span className="hidden text-muted-foreground sm:inline">가려진 칸을 눌러 잠깐 확인하세요</span>
+            <span className="hidden text-muted-foreground sm:inline">
+              가려진 칸을 눌러 잠깐 확인하세요
+            </span>
             <button
               type="button"
-              onClick={revealed.size === 0 ? revealAll : coverAll}
+              onClick={toggleAll}
               className="flex h-9 items-center gap-1.5 rounded-full border border-border px-4 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
             >
               <Eye className="size-4" aria-hidden="true" />
-              {revealed.size === 0 ? '모두 보기' : '모두 가리기'}
+              {allRevealed ? '모두 가리기' : '모두 보기'}
             </button>
           </div>
         )}
@@ -187,11 +225,11 @@ export function SetDetail({ set, onDelete }: SetDetailProps) {
       <ul className="overflow-hidden rounded-2xl border border-border bg-card">
         {setWords.map((word) => {
           const isKnown = knownIds.has(word.id)
-          const covered = hiding && !revealed.has(word.id)
+          const isRevealed = revealed.has(word.id)
           const wordCell = (
             <FlipCell
-              active={hideMode === 'word'}
-              covered={covered}
+              interactive={hideMode === 'word'}
+              covered={hideMode === 'word' && !isRevealed}
               label={`${word.word} 단어`}
               onToggle={() => toggleReveal(word.id)}
             >
@@ -200,76 +238,40 @@ export function SetDetail({ set, onDelete }: SetDetailProps) {
           )
           const meaningCell = (
             <FlipCell
-              active={hideMode === 'meaning'}
-              covered={covered}
+              interactive={hideMode === 'meaning'}
+              covered={hideMode === 'meaning' && !isRevealed}
               label={`${word.word}의 의미`}
               onToggle={() => toggleReveal(word.id)}
             >
-              <MeaningCell meanings={word.meanings} />
+              <MeaningCell senses={word.senses} />
             </FlipCell>
           )
 
           return (
             <li
               key={word.id}
-              className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] items-center gap-x-4 border-b border-border px-5 py-4 last:border-b-0 sm:gap-x-8"
+              className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto] items-center gap-x-4 border-b border-border px-5 py-4 last:border-b-0 sm:gap-x-8"
             >
               {swapped ? meaningCell : wordCell}
               {swapped ? wordCell : meaningCell}
-              <div className="flex items-center gap-3">
-                <span className="hidden text-xs text-muted-foreground sm:block">{word.level}</span>
-                <button
-                  type="button"
-                  onClick={() => toggleKnown(word.id)}
-                  aria-pressed={isKnown}
-                  aria-label={`${word.word} 외웠다고 표시`}
-                  className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-                    isKnown
-                      ? 'border-transparent bg-accent text-accent-foreground'
-                      : 'border-border text-transparent hover:text-muted-foreground',
-                  )}
-                >
-                  <Check className="size-4" aria-hidden="true" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => toggleKnown(word.id)}
+                aria-pressed={isKnown}
+                aria-label={`${word.word} 외웠다고 표시`}
+                className={cn(
+                  'flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                  isKnown
+                    ? 'border-transparent bg-accent text-accent-foreground'
+                    : 'border-border text-transparent hover:text-muted-foreground',
+                )}
+              >
+                <Check className="size-4" aria-hidden="true" />
+              </button>
             </li>
           )
         })}
       </ul>
-
-      {!set.preset && (
-        <div className="flex justify-end">
-          {confirming ? (
-            <div className="flex items-center gap-3 text-sm">
-              <span className="text-muted-foreground">정말 삭제할까요?</span>
-              <button
-                type="button"
-                onClick={() => onDelete(set.id)}
-                className="h-9 rounded-full bg-destructive px-4 font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                삭제
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirming(false)}
-                className="h-9 rounded-full border border-border px-4 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                취소
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirming(true)}
-              className="flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground transition-colors hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <Trash2 className="size-4" aria-hidden="true" />
-              세트 삭제
-            </button>
-          )}
-        </div>
-      )}
     </section>
   )
 }

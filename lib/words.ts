@@ -1,19 +1,25 @@
 import data from './words.json'
 
-export type Level = '기초' | '중급' | '고급'
+export type Sense = {
+  pos: string
+  meanings: string[]
+}
 
 export type Word = {
   id: number
   word: string
   ipa: string
-  pos: string
-  meanings: string[]
+  senses: Sense[]
   example: string
   translation: string
-  level: Level
 }
 
 export const words = data as Word[]
-export const levels: Level[] = ['기초', '중급', '고급']
 
-export const meaningText = (word: Word) => word.meanings.join(', ')
+export const partsOfSpeech = ['명사', '동사', '형용사', '부사', '기타'] as const
+
+export const meaningText = (word: Word) =>
+  word.senses.flatMap((sense) => sense.meanings).join(', ')
+
+export const posText = (word: Word) =>
+  [...new Set(word.senses.map((sense) => sense.pos))].join(' · ')
