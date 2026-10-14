@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { Plus, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useVocab, type NewWordInput } from '@/lib/vocab-store'
-import { levels, type Level } from '@/lib/words'
+import { levels, meaningText, type Level } from '@/lib/words'
 
 type SetCreatorProps = {
   onCreated: (id: string) => void
@@ -23,19 +23,21 @@ export function SetCreator({ onCreated, onCancel }: SetCreatorProps) {
   const [pending, setPending] = useState<NewWordInput[]>([])
   const [draftWord, setDraftWord] = useState('')
   const [draftMeaning, setDraftMeaning] = useState('')
+  const [draftMeanings, setDraftMeanings] = useState<string[]>([])
   const [draftLevel, setDraftLevel] = useState<Level>('기초')
 
   const filtered = useMemo(() => {
     const keyword = query.trim().toLowerCase()
     if (keyword === '') return words
     return words.filter(
-      (word) => word.word.toLowerCase().includes(keyword) || word.meaning.includes(keyword),
+      (word) => word.word.toLowerCase().includes(keyword) || meaningText(word).includes(keyword),
     )
   }, [words, query])
 
   const total = selected.size + pending.length
   const canSubmit = name.trim() !== '' && total > 0
-  const canAddDraft = draftWord.trim() !== '' && draftMeaning.trim() !== ''
+  const canAddMeaning = draftMeaning.trim() !== ''
+  const canAddDraft = draftWord.trim() !== '' && (draftMeanings.length > 0 || canAddMeaning)
 
   const toggleWord = (id: number) => {
     setSelected((previous) => {
@@ -46,14 +48,22 @@ export function SetCreator({ onCreated, onCancel }: SetCreatorProps) {
     })
   }
 
+  const addMeaning = () => {
+    const value = draftMeaning.trim()
+    if (value === '') return
+    setDraftMeanings((previous) => (previous.includes(value) ? previous : [...previous, value]))
+    setDraftMeaning('')
+  }
+
   const addDraft = () => {
     if (!canAddDraft) return
-    setPending((previous) => [
-      ...previous,
-      { word: draftWord, meaning: draftMeaning, level: draftLevel },
-    ])
+    const value = draftMeaning.trim()
+    const meanings =
+      value !== '' && !draftMeanings.includes(value) ? [...draftMeanings, value] : draftMeanings
+    setPending((previous) => [...previous, { word: draftWord, meanings, level: draftLevel }])
     setDraftWord('')
     setDraftMeaning('')
+    setDraftMeanings([])
   }
 
   const submit = () => {
@@ -143,7 +153,7 @@ export function SetCreator({ onCreated, onCancel }: SetCreatorProps) {
                   />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="font-serif text-base font-semibold">{word.word}</span>
-                    <span className="truncate text-sm text-muted-foreground">{word.meaning}</span>
+                    <span className="truncate text-sm text-muted-foreground">{meaningText(word)}</span>
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">{word.level}</span>
                 </label>
@@ -165,21 +175,54 @@ export function SetCreator({ onCreated, onCancel }: SetCreatorProps) {
               aria-label="추가할 단어"
               className={fieldClass}
             />
-            <input
-              type="text"
-              value={draftMeaning}
-              onChange={(event) => setDraftMeaning(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter') return
-                if (event.nativeEvent.isComposing || event.keyCode === 229) return
-                event.preventDefault()
-                addDraft()
-              }}
-              placeholder="뜻"
-              aria-label="추가할 단어의 뜻"
-              className={fieldClass}
-            />
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={draftMeaning}
+                onChange={(event) => setDraftMeaning(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter') return
+                  if (event.nativeEvent.isComposing || event.keyCode === 229) return
+                  event.preventDefault()
+                  addMeaning()
+                }}
+                placeholder="뜻 입력 후 Enter로 뜻 추가"
+                aria-label="추가할 단어의 뜻"
+                className={fieldClass}
+              />
+              <button
+                type="button"
+                onClick={addMeaning}
+                disabled={!canAddMeaning}
+                className="h-11 shrink-0 rounded-xl border border-border px-4 text-sm transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+              >
+                뜻 추가
+              </button>
+            </div>
           </div>
+          {draftMeanings.length > 0 && (
+            <ul className="flex flex-wrap gap-2" aria-label="추가한 뜻">
+              {draftMeanings.map((meaning, index) => (
+                <li
+                  key={meaning}
+                  className="flex items-center gap-1.5 rounded-full border border-border bg-secondary py-1 pl-3 pr-1.5 text-sm"
+                >
+                  <span className="text-xs text-muted-foreground tabular-nums">{index + 1}</span>
+                  <span>{meaning}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraftMeanings((previous) => previous.filter((item) => item !== meaning))
+                    }
+                    aria-label={`${meaning} 뜻 삭제`}
+                    className="flex size-5 items-center justify-center rounded-full hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    <X className="size-3" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex gap-2" role="group" aria-label="난이도">
               {levels.map((level) => (
@@ -219,7 +262,7 @@ export function SetCreator({ onCreated, onCancel }: SetCreatorProps) {
                 className="flex items-center gap-2 rounded-full bg-accent py-1.5 pl-4 pr-2 text-sm text-accent-foreground"
               >
                 <span className="font-medium">{entry.word}</span>
-                <span className="opacity-70">{entry.meaning}</span>
+                <span className="opacity-70">{entry.meanings.join(', ')}</span>
                 <button
                   type="button"
                   onClick={() => setPending((previous) => previous.filter((_, i) => i !== index))}

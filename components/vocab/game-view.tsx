@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ArrowRight, Flame, Gamepad2, RotateCcw, Trophy } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useVocab } from '@/lib/vocab-store'
-import type { Word } from '@/lib/words'
+import { meaningText, type Word } from '@/lib/words'
 import { PageHeading } from './page-heading'
 import { SetPicker } from './set-picker'
 
@@ -29,7 +29,7 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 function buildQuestions(pool: Word[], everyWord: Word[], mode: Mode): Question[] {
-  const text = (word: Word) => (mode === 'meaning' ? word.meaning : word.word)
+  const text = (word: Word) => (mode === 'meaning' ? meaningText(word) : word.word)
   return shuffle(pool)
     .slice(0, ROUND_SIZE)
     .map((word) => {
@@ -194,7 +194,7 @@ export function GameView({ initialSetId }: { initialSetId?: string }) {
                     className="flex items-baseline justify-between gap-4 border-b border-border px-5 py-4 last:border-b-0"
                   >
                     <span className="font-serif text-lg font-semibold">{word.word}</span>
-                    <span className="truncate text-sm text-muted-foreground">{word.meaning}</span>
+                    <span className="truncate text-sm text-muted-foreground">{meaningText(word)}</span>
                   </li>
                 ))}
               </ul>
@@ -286,7 +286,7 @@ function PlayingScreen({
           {mode === 'meaning' ? '이 단어의 뜻은?' : '이 뜻의 단어는?'}
         </span>
         <p className="font-serif text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-          {mode === 'meaning' ? question.word.word : question.word.meaning}
+          {mode === 'meaning' ? question.word.word : meaningText(question.word)}
         </p>
         {mode === 'meaning' && question.word.ipa && (
           <p className="text-muted-foreground">{question.word.ipa}</p>
@@ -318,7 +318,7 @@ function PlayingScreen({
                   {optionIndex + 1}
                 </span>
                 <span className="text-pretty font-medium">
-                  {mode === 'meaning' ? option.meaning : option.word}
+                  {mode === 'meaning' ? meaningText(option) : option.word}
                 </span>
               </button>
             </li>
@@ -328,7 +328,7 @@ function PlayingScreen({
 
       <div className="flex min-h-11 items-center justify-between gap-4">
         <p role="status" className="text-sm font-medium">
-          {answered && (correct ? '정답이에요!' : `아쉬워요. 정답은 "${mode === 'meaning' ? question.word.meaning : question.word.word}"`)}
+          {answered && (correct ? '정답이에요!' : `아쉬워요. 정답은 "${mode === 'meaning' ? meaningText(question.word) : question.word.word}"`)}
         </p>
         {answered && (
           <button

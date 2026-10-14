@@ -7,7 +7,7 @@ export type Word = {
   word: string
   ipa: string
   pos: string
-  meaning: string
+  meanings: string[]
   example: string
   translation: string
   level: Level
@@ -15,3 +15,5 @@ export type Word = {
 
 export const words = data as Word[]
 export const levels: Level[] = ['기초', '중급', '고급']
+
+export const meaningText = (word: Word) => word.meanings.join(', ')

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { levels } from '@/lib/words'
+import { levels, meaningText } from '@/lib/words'
 import { useVocab } from '@/lib/vocab-store'
 import { Flashcard } from './flashcard'
 import { PageHeading } from './page-heading'
@@ -29,7 +29,7 @@ export function StudyView({ initialSetId }: { initialSetId?: string }) {
       const matchesQuery =
         keyword === '' ||
         word.word.toLowerCase().includes(keyword) ||
-        word.meaning.includes(keyword)
+        meaningText(word).includes(keyword)
       return matchesLevel && matchesQuery
     })
   }, [currentSet, getSetWords, query, level])

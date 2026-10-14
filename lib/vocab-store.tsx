@@ -19,7 +19,7 @@ export type WordSet = {
   preset: boolean
 }
 
-export type NewWordInput = { word: string; meaning: string; level: Level }
+export type NewWordInput = { word: string; meanings: string[]; level: Level }
 
 export type NewSetInput = {
   name: string
@@ -80,7 +80,7 @@ export function VocabProvider({ children }: { children: ReactNode }) {
     const created: Word[] = input.newWords.map((entry) => ({
       id: nextWordId.current++,
       word: entry.word.trim(),
-      meaning: entry.meaning.trim(),
+      meanings: entry.meanings.map((meaning) => meaning.trim()).filter(Boolean),
       level: entry.level,
       ipa: '',
       pos: '직접 추가',

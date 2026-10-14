@@ -68,9 +68,16 @@ export function Flashcard({
           </div>
 
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 rounded-3xl border border-primary/20 bg-primary px-8 text-center text-primary-foreground shadow-[0_24px_48px_-28px_oklch(0.4_0.12_38/0.6)] [backface-visibility:hidden] [transform:rotateY(180deg)]">
-            <p className="font-serif text-3xl font-semibold text-balance sm:text-4xl">
-              {word.meaning}
-            </p>
+            <div className="flex flex-col gap-1.5">
+              {word.meanings.map((meaning) => (
+                <p
+                  key={meaning}
+                  className="font-serif text-3xl font-semibold text-balance sm:text-4xl"
+                >
+                  {meaning}
+                </p>
+              ))}
+            </div>
             {word.example && (
               <>
                 <div className="h-px w-12 bg-primary-foreground/40" />

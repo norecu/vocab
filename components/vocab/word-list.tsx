@@ -1,6 +1,6 @@
 import { Check, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { Level, Word } from '@/lib/words'
+import { meaningText, type Level, type Word } from '@/lib/words'
 
 export type LevelFilter = Level | '전체'
 
@@ -102,7 +102,7 @@ export function WordList({
                       <span className="font-serif text-lg font-semibold">{word.word}</span>
                       <span className="text-xs text-muted-foreground">{word.pos}</span>
                     </span>
-                    <span className="truncate text-sm text-muted-foreground">{word.meaning}</span>
+                    <span className="truncate text-sm text-muted-foreground">{meaningText(word)}</span>
                   </span>
                   <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">
                     {word.level}
