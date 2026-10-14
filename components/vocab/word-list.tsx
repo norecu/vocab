@@ -1,6 +1,7 @@
 import { Check, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { meaningText, posText, type Word } from '@/lib/words'
+import type { Word } from '@/lib/words'
+import { WordEntry } from './word-entry'
 
 type WordListProps = {
   words: Word[]
@@ -70,13 +71,7 @@ export function WordList({
                     )}
                     aria-hidden="true"
                   />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="flex items-baseline gap-2">
-                      <span className="font-serif text-lg font-semibold">{word.word}</span>
-                      <span className="text-xs text-muted-foreground">{posText(word)}</span>
-                    </span>
-                    <span className="truncate text-sm text-muted-foreground">{meaningText(word)}</span>
-                  </span>
+                  <WordEntry word={word} className="flex-1 text-muted-foreground" />
                   <span
                     className={cn(
                       'flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors',
