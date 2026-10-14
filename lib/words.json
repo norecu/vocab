@@ -1,0 +1,18 @@
+[
+  { "id": 1, "word": "ephemeral", "ipa": "/ɪˈfem.ər.əl/", "pos": "형용사", "meaning": "하루살이처럼 짧은, 덧없는", "example": "Fame in the digital age can be ephemeral.", "translation": "디지털 시대의 명성은 덧없을 수 있다.", "level": "고급" },
+  { "id": 2, "word": "serendipity", "ipa": "/ˌser.ənˈdɪp.ə.ti/", "pos": "명사", "meaning": "뜻밖의 행운, 우연한 발견", "example": "We found the cafe by pure serendipity.", "translation": "우리는 순전히 우연으로 그 카페를 발견했다.", "level": "고급" },
+  { "id": 3, "word": "resilient", "ipa": "/rɪˈzɪl.i.ənt/", "pos": "형용사", "meaning": "회복력 있는, 탄력적인", "example": "Children are often more resilient than adults expect.", "translation": "아이들은 어른들의 예상보다 회복력이 강한 경우가 많다.", "level": "중급" },
+  { "id": 4, "word": "meticulous", "ipa": "/məˈtɪk.jə.ləs/", "pos": "형용사", "meaning": "꼼꼼한, 세심한", "example": "She keeps meticulous notes of every meeting.", "translation": "그녀는 모든 회의를 꼼꼼하게 기록한다.", "level": "고급" },
+  { "id": 5, "word": "ubiquitous", "ipa": "/juːˈbɪk.wɪ.təs/", "pos": "형용사", "meaning": "어디에나 있는, 편재하는", "example": "Smartphones have become ubiquitous.", "translation": "스마트폰은 어디에나 있는 물건이 되었다.", "level": "고급" },
+  { "id": 6, "word": "eloquent", "ipa": "/ˈel.ə.kwənt/", "pos": "형용사", "meaning": "웅변의, 말솜씨가 뛰어난", "example": "He gave an eloquent speech about hope.", "translation": "그는 희망에 대해 유창한 연설을 했다.", "level": "중급" },
+  { "id": 7, "word": "nostalgia", "ipa": "/nɒˈstæl.dʒə/", "pos": "명사", "meaning": "향수, 지난날에 대한 그리움", "example": "The old song filled her with nostalgia.", "translation": "그 오래된 노래는 그녀를 향수에 젖게 했다.", "level": "중급" },
+  { "id": 8, "word": "ambiguous", "ipa": "/æmˈbɪɡ.ju.əs/", "pos": "형용사", "meaning": "애매한, 두 가지로 해석되는", "example": "The contract wording is ambiguous.", "translation": "계약서 문구가 모호하다.", "level": "중급" },
+  { "id": 9, "word": "candid", "ipa": "/ˈkæn.dɪd/", "pos": "형용사", "meaning": "솔직한, 숨김없는", "example": "I appreciate your candid feedback.", "translation": "솔직한 피드백에 감사드립니다.", "level": "중급" },
+  { "id": 10, "word": "diligent", "ipa": "/ˈdɪl.ɪ.dʒənt/", "pos": "형용사", "meaning": "근면한, 성실한", "example": "A diligent student reviews every day.", "translation": "성실한 학생은 매일 복습한다.", "level": "기초" },
+  { "id": 11, "word": "frugal", "ipa": "/ˈfruː.ɡəl/", "pos": "형용사", "meaning": "검소한, 절약하는", "example": "They lead a frugal life in the countryside.", "translation": "그들은 시골에서 검소하게 산다.", "level": "중급" },
+  { "id": 12, "word": "lucid", "ipa": "/ˈluː.sɪd/", "pos": "형용사", "meaning": "명쾌한, 이해하기 쉬운", "example": "Her explanation was clear and lucid.", "translation": "그녀의 설명은 분명하고 명쾌했다.", "level": "고급" },
+  { "id": 13, "word": "pragmatic", "ipa": "/præɡˈmæt.ɪk/", "pos": "형용사", "meaning": "실용적인, 현실적인", "example": "We need a pragmatic approach to the problem.", "translation": "그 문제에는 실용적인 접근이 필요하다.", "level": "중급" },
+  { "id": 14, "word": "tranquil", "ipa": "/ˈtræŋ.kwɪl/", "pos": "형용사", "meaning": "고요한, 평온한", "example": "The lake was tranquil at dawn.", "translation": "새벽의 호수는 고요했다.", "level": "기초" },
+  { "id": 15, "word": "vivid", "ipa": "/ˈvɪv.ɪd/", "pos": "형용사", "meaning": "생생한, 선명한", "example": "I have a vivid memory of that summer.", "translation": "그 여름은 생생하게 기억난다.", "level": "기초" },
+  { "id": 16, "word": "zealous", "ipa": "/ˈzel.əs/", "pos": "형용사", "meaning": "열성적인, 열렬한", "example": "He is a zealous supporter of the team.", "translation": "그는 그 팀의 열렬한 팬이다.", "level": "고급" }
+]
