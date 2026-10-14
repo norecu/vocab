@@ -1,4 +1,3 @@
-import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Noto_Sans, Noto_Sans_KR, Noto_Serif_KR } from 'next/font/google'
 import { SiteHeader } from '@/components/vocab/site-header'
@@ -28,7 +27,6 @@ const notoSerif = Noto_Serif_KR({
 export const metadata: Metadata = {
   title: '단어장 — 나만의 영어 어휘 노트',
   description: '플래시카드와 단어 목록으로 영어 어휘를 차분하게 익히는 단어장',
-  generator: 'v0.app',
   icons: {
     icon: [
       {
@@ -65,7 +63,6 @@ export default function RootLayout({
           <SiteHeader />
           <main>{children}</main>
         </VocabProvider>
-        {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )
