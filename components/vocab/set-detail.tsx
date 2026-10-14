@@ -1,19 +1,34 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { BookOpenCheck, Check, Eye, Gamepad2 } from 'lucide-react'
+import { BookOpenCheck, Check, ChevronDown, Gamepad2, Search, Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useVocab, type WordSet } from '@/lib/vocab-store'
-import type { Sense, Word } from '@/lib/words'
+import { meaningText, type Sense, type Word } from '@/lib/words'
 import { SetSettings } from './set-settings'
 
 export type HideMode = 'off' | 'meaning' | 'word'
+type HideTarget = Exclude<HideMode, 'off'>
 
-const hideOptions: { value: HideMode; label: string }[] = [
-  { value: 'off', label: '가리기 끄기' },
-  { value: 'meaning', label: '의미 가리기' },
-  { value: 'word', label: '단어 가리기' },
+type StatusFilter = 'all' | 'starred' | 'unknown' | 'known'
+type SortOrder = 'default' | 'alpha'
+
+const hideOptions: { value: HideTarget; label: string }[] = [
+  { value: 'meaning', label: '의미' },
+  { value: 'word', label: '단어' },
+]
+
+const filterOptions: { value: StatusFilter; label: string }[] = [
+  { value: 'all', label: '모든 단어' },
+  { value: 'starred', label: '중요 단어' },
+  { value: 'unknown', label: '못 외운 단어' },
+  { value: 'known', label: '외운 단어' },
+]
+
+const sortOptions: { value: SortOrder; label: string }[] = [
+  { value: 'default', label: '추가한 순' },
+  { value: 'alpha', label: 'ABC 순' },
 ]
 
 type SetDetailProps = {
@@ -120,18 +135,97 @@ function MeaningCell({ senses }: { senses: Sense[] }) {
   )
 }
 
+function HidePreview({ target }: { target: HideTarget }) {
+  const wordBar = <span className="h-1.5 w-3 rounded-full bg-current" />
+  const meaningBars = (
+    <span className="flex flex-col gap-[3px]">
+      <span className="h-[3px] w-4 rounded-full bg-current opacity-60" />
+      <span className="h-[3px] w-3 rounded-full bg-current opacity-60" />
+    </span>
+  )
+  const covered = (
+    <span className="h-3.5 w-[18px] rounded-[3px] border border-dashed border-current opacity-60" />
+  )
+
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-5 w-11 shrink-0 items-center justify-between rounded-md border border-current/25 px-1"
+    >
+      {target === 'meaning' ? (
+        <>
+          {wordBar}
+          {covered}
+        </>
+      ) : (
+        <>
+          {meaningBars}
+          {covered}
+        </>
+      )}
+    </span>
+  )
+}
+
+type SelectPillProps<T extends string> = {
+  label: string
+  value: T
+  options: { value: T; label: string }[]
+  onChange: (value: T) => void
+}
+
+function SelectPill<T extends string>({ label, value, options, onChange }: SelectPillProps<T>) {
+  return (
+    <label className="relative block">
+      <span className="sr-only">{label}</span>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value as T)}
+        className="h-10 cursor-pointer appearance-none rounded-full border border-input bg-card pl-4 pr-9 text-sm focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-ring/30"
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
+      />
+    </label>
+  )
+}
+
 export function SetDetail({ set, hideMode, onHideModeChange, onDelete }: SetDetailProps) {
-  const { knownIds, toggleKnown, getSetWords } = useVocab()
+  const { knownIds, starredIds, toggleKnown, toggleStarred, getSetWords } = useVocab()
   const [revealed, setRevealed] = useState<Set<number>>(new Set())
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<StatusFilter>('all')
+  const [sort, setSort] = useState<SortOrder>('default')
 
   const setWords = getSetWords(set.id)
   const known = setWords.filter((word) => knownIds.has(word.id)).length
+  const starred = setWords.filter((word) => starredIds.has(word.id)).length
   const swapped = hideMode === 'word'
-  const hiding = hideMode !== 'off'
-  const allRevealed = setWords.length > 0 && setWords.every((word) => revealed.has(word.id))
 
-  const changeMode = (mode: HideMode) => {
-    onHideModeChange(mode)
+  const visibleWords = useMemo(() => {
+    const keyword = query.trim().toLowerCase()
+    const matched = setWords.filter((word) => {
+      if (filter === 'starred' && !starredIds.has(word.id)) return false
+      if (filter === 'known' && !knownIds.has(word.id)) return false
+      if (filter === 'unknown' && knownIds.has(word.id)) return false
+      if (!keyword) return true
+      return (
+        word.word.toLowerCase().includes(keyword) ||
+        meaningText(word).toLowerCase().includes(keyword)
+      )
+    })
+    return sort === 'alpha' ? [...matched].sort((a, b) => a.word.localeCompare(b.word)) : matched
+  }, [setWords, query, filter, sort, knownIds, starredIds])
+
+  const toggleHide = (target: HideTarget) => {
+    onHideModeChange(hideMode === target ? 'off' : target)
     setRevealed(new Set())
   }
 
@@ -144,9 +238,6 @@ export function SetDetail({ set, hideMode, onHideModeChange, onDelete }: SetDeta
     })
   }
 
-  const toggleAll = () =>
-    setRevealed(allRevealed ? new Set() : new Set(setWords.map((word) => word.id)))
-
   return (
     <section aria-label={`${set.name} 상세`} className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -156,7 +247,7 @@ export function SetDetail({ set, hideMode, onHideModeChange, onDelete }: SetDeta
             <p className="text-pretty text-muted-foreground">{set.description}</p>
           )}
           <p className="text-sm text-muted-foreground tabular-nums">
-            {setWords.length}개 단어 · {known}개 외움
+            {setWords.length}개 단어 · {known}개 외움 · {starred}개 중요
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -182,96 +273,125 @@ export function SetDetail({ set, hideMode, onHideModeChange, onDelete }: SetDeta
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="group"
-          aria-label="가리기 설정"
-          className="flex rounded-full border border-border bg-card p-1"
-        >
-          {hideOptions.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => changeMode(option.value)}
-              aria-pressed={hideMode === option.value}
-              className={cn(
-                'h-8 rounded-full px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-                hideMode === option.value
-                  ? 'bg-foreground font-medium text-background'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-        {hiding && (
-          <div className="flex items-center gap-3 text-sm">
-            <span className="hidden text-muted-foreground sm:inline">
-              가려진 칸을 눌러 잠깐 확인하세요
-            </span>
-            <button
-              type="button"
-              onClick={toggleAll}
-              className="flex h-9 items-center gap-1.5 rounded-full border border-border px-4 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <Eye className="size-4" aria-hidden="true" />
-              {allRevealed ? '모두 가리기' : '모두 보기'}
-            </button>
-          </div>
-        )}
-      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="relative block min-w-48 flex-1 sm:max-w-xs">
+          <span className="sr-only">단어 또는 뜻 검색</span>
+          <Search
+            className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="단어 또는 뜻 검색"
+            className="h-10 w-full rounded-full border border-input bg-card pl-11 pr-4 text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-ring/30"
+          />
+        </label>
+        <SelectPill label="단어 필터" value={filter} options={filterOptions} onChange={setFilter} />
+        <SelectPill label="정렬" value={sort} options={sortOptions} onChange={setSort} />
 
-      <ul className="overflow-hidden rounded-2xl border border-border bg-card">
-        {setWords.map((word) => {
-          const isKnown = knownIds.has(word.id)
-          const isRevealed = revealed.has(word.id)
-          const wordCell = (
-            <FlipCell
-              interactive={hideMode === 'word'}
-              covered={hideMode === 'word' && !isRevealed}
-              label={`${word.word} 단어`}
-              onToggle={() => toggleReveal(word.id)}
-            >
-              <WordCell word={word} />
-            </FlipCell>
-          )
-          const meaningCell = (
-            <FlipCell
-              interactive={hideMode === 'meaning'}
-              covered={hideMode === 'meaning' && !isRevealed}
-              label={`${word.word}의 의미`}
-              onToggle={() => toggleReveal(word.id)}
-            >
-              <MeaningCell senses={word.senses} />
-            </FlipCell>
-          )
-
-          return (
-            <li
-              key={word.id}
-              className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto] items-center gap-x-4 border-b border-border px-5 py-4 last:border-b-0 sm:gap-x-8"
-            >
-              {swapped ? meaningCell : wordCell}
-              {swapped ? wordCell : meaningCell}
+        <div role="group" aria-label="가리기" className="ml-auto flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">가리기</span>
+          {hideOptions.map((option) => {
+            const active = hideMode === option.value
+            return (
               <button
+                key={option.value}
                 type="button"
-                onClick={() => toggleKnown(word.id)}
-                aria-pressed={isKnown}
-                aria-label={`${word.word} 외웠다고 표시`}
+                onClick={() => toggleHide(option.value)}
+                aria-pressed={active}
                 className={cn(
-                  'flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-                  isKnown
-                    ? 'border-transparent bg-accent text-accent-foreground'
-                    : 'border-border text-transparent hover:text-muted-foreground',
+                  'flex h-10 items-center gap-2.5 rounded-full border pl-2.5 pr-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                  active
+                    ? 'border-foreground bg-foreground font-medium text-background'
+                    : 'border-border bg-card hover:bg-secondary',
                 )}
               >
-                <Check className="size-4" aria-hidden="true" />
+                <HidePreview target={option.value} />
+                {option.label}
               </button>
-            </li>
-          )
-        })}
-      </ul>
+            )
+          })}
+        </div>
+      </div>
+
+      {visibleWords.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-border py-14 text-center text-sm text-muted-foreground">
+          {setWords.length === 0 ? '이 세트에는 아직 단어가 없어요.' : '조건에 맞는 단어가 없어요.'}
+        </p>
+      ) : (
+        <ul className="overflow-hidden rounded-2xl border border-border bg-card">
+          {visibleWords.map((word) => {
+            const isKnown = knownIds.has(word.id)
+            const isStarred = starredIds.has(word.id)
+            const isRevealed = revealed.has(word.id)
+            const wordCell = (
+              <FlipCell
+                interactive={hideMode === 'word'}
+                covered={hideMode === 'word' && !isRevealed}
+                label={`${word.word} 단어`}
+                onToggle={() => toggleReveal(word.id)}
+              >
+                <WordCell word={word} />
+              </FlipCell>
+            )
+            const meaningCell = (
+              <FlipCell
+                interactive={hideMode === 'meaning'}
+                covered={hideMode === 'meaning' && !isRevealed}
+                label={`${word.word}의 의미`}
+                onToggle={() => toggleReveal(word.id)}
+              >
+                <MeaningCell senses={word.senses} />
+              </FlipCell>
+            )
+
+            return (
+              <li
+                key={word.id}
+                className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto] items-center gap-x-4 border-b border-border px-5 py-4 last:border-b-0 sm:gap-x-8"
+              >
+                {swapped ? meaningCell : wordCell}
+                {swapped ? wordCell : meaningCell}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleStarred(word.id)}
+                    aria-pressed={isStarred}
+                    aria-label={`${word.word} 중요 단어로 표시`}
+                    className={cn(
+                      'flex size-8 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                      isStarred
+                        ? 'text-primary'
+                        : 'text-muted-foreground/40 hover:text-muted-foreground',
+                    )}
+                  >
+                    <Star
+                      className={cn('size-[18px]', isStarred && 'fill-current')}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleKnown(word.id)}
+                    aria-pressed={isKnown}
+                    aria-label={`${word.word} 외웠다고 표시`}
+                    className={cn(
+                      'flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                      isKnown
+                        ? 'border-transparent bg-accent text-accent-foreground'
+                        : 'border-border text-transparent hover:text-muted-foreground',
+                    )}
+                  >
+                    <Check className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </section>
   )
 }

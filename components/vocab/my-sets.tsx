@@ -61,6 +61,7 @@ export function MySets({ initialCreating }: { initialCreating: boolean }) {
           eyebrow="My Vocabulary"
           title="내 단어장"
           description="세트를 탭으로 오가며 단어를 훑어보고, 가리기로 스스로 점검해 보세요."
+          divider={false}
         />
 
         <nav aria-label="단어 세트" className="-mx-6 border-b border-border">

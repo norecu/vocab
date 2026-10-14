@@ -38,10 +38,39 @@ export type SetUpdate = {
 
 type StoredSet = Omit<WordSet, 'locked'>
 
+const seedSets: StoredSet[] = [
+  {
+    id: 'set-1',
+    name: '성격과 태도',
+    description: '사람의 성향을 묘사할 때 자주 쓰는 형용사 모음.',
+    wordIds: [3, 4, 9, 10, 11, 13, 16],
+  },
+  {
+    id: 'set-2',
+    name: '감정과 분위기',
+    description: '글의 정서와 장면의 분위기를 표현하는 단어들.',
+    wordIds: [1, 7, 14, 15],
+  },
+  {
+    id: 'set-3',
+    name: '여러 뜻을 가진 단어',
+    description: '품사와 뜻이 여러 개라 헷갈리기 쉬운 단어.',
+    wordIds: [17, 18],
+  },
+  {
+    id: 'set-4',
+    name: '시험 고난도',
+    description: '독해에서 자주 막히는 어려운 단어.',
+    wordIds: [2, 5, 6, 8, 12],
+  },
+]
+
 type VocabContextValue = {
   words: Word[]
   sets: WordSet[]
   knownIds: Set<number>
+  starredIds: Set<number>
+  toggleStarred: (id: number) => void
   toggleKnown: (id: number) => void
   createSet: (input: NewSetInput) => string
   updateSet: (id: string, update: SetUpdate) => void
@@ -53,10 +82,11 @@ const VocabContext = createContext<VocabContextValue | null>(null)
 
 export function VocabProvider({ children }: { children: ReactNode }) {
   const [words, setWords] = useState<Word[]>(baseWords)
-  const [customSets, setCustomSets] = useState<StoredSet[]>([])
+  const [customSets, setCustomSets] = useState<StoredSet[]>(seedSets)
   const [knownIds, setKnownIds] = useState<Set<number>>(() => new Set())
+  const [starredIds, setStarredIds] = useState<Set<number>>(() => new Set())
   const nextWordId = useRef(1000)
-  const nextSetId = useRef(1)
+  const nextSetId = useRef(seedSets.length + 1)
 
   const wordsById = useMemo(() => new Map(words.map((word) => [word.id, word])), [words])
 
@@ -76,6 +106,15 @@ export function VocabProvider({ children }: { children: ReactNode }) {
 
   const toggleKnown = useCallback((id: number) => {
     setKnownIds((previous) => {
+      const next = new Set(previous)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }, [])
+
+  const toggleStarred = useCallback((id: number) => {
+    setStarredIds((previous) => {
       const next = new Set(previous)
       if (next.has(id)) next.delete(id)
       else next.add(id)
@@ -142,13 +181,26 @@ export function VocabProvider({ children }: { children: ReactNode }) {
       words,
       sets,
       knownIds,
+      starredIds,
+      toggleStarred,
       toggleKnown,
       createSet,
       updateSet,
       deleteSet,
       getSetWords,
     }),
-    [words, sets, knownIds, toggleKnown, createSet, updateSet, deleteSet, getSetWords],
+    [
+      words,
+      sets,
+      knownIds,
+      starredIds,
+      toggleStarred,
+      toggleKnown,
+      createSet,
+      updateSet,
+      deleteSet,
+      getSetWords,
+    ],
   )
 
   return <VocabContext.Provider value={value}>{children}</VocabContext.Provider>

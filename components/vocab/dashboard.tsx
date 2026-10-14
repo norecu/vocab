@@ -6,10 +6,11 @@ import { useVocab } from '@/lib/vocab-store'
 import { PageHeading } from './page-heading'
 
 export function Dashboard() {
-  const { words, sets, knownIds, getSetWords } = useVocab()
+  const { words, sets, knownIds, starredIds, getSetWords } = useVocab()
   const percent = words.length === 0 ? 0 : Math.round((knownIds.size / words.length) * 100)
+  const userSets = sets.filter((set) => !set.locked)
 
-  const progress = sets.map((set) => {
+  const progress = userSets.map((set) => {
     const setWords = getSetWords(set.id)
     const known = setWords.filter((word) => knownIds.has(word.id)).length
     return { set, total: setWords.length, known }
@@ -19,7 +20,8 @@ export function Dashboard() {
   const stats = [
     { label: '전체 단어', value: words.length },
     { label: '외운 단어', value: knownIds.size },
-    { label: '단어 세트', value: sets.length },
+    { label: '중요 단어', value: starredIds.size },
+    { label: '단어 세트', value: userSets.length },
     { label: '진행도', value: `${percent}%` },
   ]
 
@@ -39,9 +41,12 @@ export function Dashboard() {
         }
       />
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-5">
         {stats.map((stat) => (
-          <div key={stat.label} className="flex flex-col gap-1 bg-card px-6 py-5">
+          <div
+            key={stat.label}
+            className="flex flex-col gap-1 bg-card px-6 py-5 last:col-span-2 sm:last:col-span-1"
+          >
             <dt className="text-sm text-muted-foreground">{stat.label}</dt>
             <dd className="font-serif text-4xl font-semibold tabular-nums">{stat.value}</dd>
           </div>
