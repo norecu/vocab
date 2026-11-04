@@ -78,10 +78,14 @@ export function Flashcard({
             <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium tracking-wide text-secondary-foreground">
               <PosSummary word={word} />
             </span>
-            <p className="font-serif text-4xl font-semibold tracking-tight text-balance @sm:text-5xl @md:text-6xl">
-              {word.word}
-            </p>
-            {word.ipa && <p className="hidden text-base text-muted-foreground @sm:block">{word.ipa}</p>}
+            <WordEntry
+              word={word}
+              size="lg"
+              align="center"
+              showMeanings={false}
+              wordClassName="text-4xl @sm:text-5xl @md:text-6xl"
+              className="gap-0"
+            />
             <span className="absolute bottom-5 flex items-center gap-1.5 text-xs text-muted-foreground">
               <RotateCw className="size-3.5" aria-hidden="true" />
               눌러서 뜻 보기

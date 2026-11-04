@@ -1,28 +1,24 @@
-'use client'
+"use client";
 
-import { useMemo, useState } from 'react'
-import { Search, Settings2, Trash2 } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { useVocab, type WordSet } from '@/lib/vocab-store'
-import { meaningText } from '@/lib/words'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
+import { useMemo, useState } from "react";
+import { Search, Settings2, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useVocab, type WordSet } from "@/lib/vocab-store";
+import { meaningText, type Word } from "@/lib/words";
+import { WordModal } from "./word-modal";
+import { WordEntry } from "./word-entry";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const fieldClass =
-  'h-11 w-full rounded-xl border border-input bg-background px-4 text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-ring/30'
+  "h-11 w-full rounded-xl border border-input bg-background px-4 text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-ring/30";
 
 type SetSettingsProps = {
-  set: WordSet
-  onDelete: (id: string) => void
-}
+  set: WordSet;
+  onDelete: (id: string) => void;
+};
 
 export function SetSettings({ set, onDelete }: SetSettingsProps) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -39,54 +35,50 @@ export function SetSettings({ set, onDelete }: SetSettingsProps) {
             set={set}
             onClose={() => setOpen(false)}
             onDelete={(id) => {
-              setOpen(false)
-              onDelete(id)
+              setOpen(false);
+              onDelete(id);
             }}
           />
         )}
       </DialogContent>
     </Dialog>
-  )
+  );
 }
 
-type SettingsFormProps = SetSettingsProps & { onClose: () => void }
+type SettingsFormProps = SetSettingsProps & { onClose: () => void };
 
 function SettingsForm({ set, onClose, onDelete }: SettingsFormProps) {
-  const { words, updateSet } = useVocab()
-  const [name, setName] = useState(set.name)
-  const [description, setDescription] = useState(set.description)
-  const [selected, setSelected] = useState<Set<number>>(() => new Set(set.wordIds))
-  const [query, setQuery] = useState('')
-  const [confirming, setConfirming] = useState(false)
+  const { words, updateSet, knownIds, toggleKnown } = useVocab();
+  const [name, setName] = useState(set.name);
+  const [description, setDescription] = useState(set.description);
+  const [selected, setSelected] = useState<Set<number>>(() => new Set(set.wordIds));
+  const [query, setQuery] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [selectedWord, setSelectedWord] = useState<Word>();
 
   const filtered = useMemo(() => {
-    const keyword = query.trim().toLowerCase()
-    if (keyword === '') return words
-    return words.filter(
-      (word) => word.word.toLowerCase().includes(keyword) || meaningText(word).includes(keyword),
-    )
-  }, [words, query])
+    const keyword = query.trim().toLowerCase();
+    if (keyword === "") return words;
+    return words.filter((word) => word.word.toLowerCase().includes(keyword) || meaningText(word).includes(keyword));
+  }, [words, query]);
 
-  const canSave = name.trim() !== '' && selected.size > 0
+  const canSave = name.trim() !== "" && selected.size > 0;
 
   const toggleWord = (id: number) => {
     setSelected((previous) => {
-      const next = new Set(previous)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const save = () => {
-    if (!canSave) return
-    const ordered = [
-      ...set.wordIds.filter((id) => selected.has(id)),
-      ...words.map((word) => word.id).filter((id) => selected.has(id) && !set.wordIds.includes(id)),
-    ]
-    updateSet(set.id, { name, description, wordIds: ordered })
-    onClose()
-  }
+    if (!canSave) return;
+    const ordered = [...set.wordIds.filter((id) => selected.has(id)), ...words.map((word) => word.id).filter((id) => selected.has(id) && !set.wordIds.includes(id))];
+    updateSet(set.id, { name, description, wordIds: ordered });
+    onClose();
+  };
 
   return (
     <>
@@ -98,25 +90,13 @@ function SettingsForm({ set, onClose, onDelete }: SettingsFormProps) {
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-2">
         <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">세트 이름</span>
-          <input
-            type="text"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={30}
-            className={fieldClass}
-          />
+          <input type="text" value={name} onChange={(event) => setName(event.target.value)} maxLength={30} className={fieldClass} />
         </label>
         <label className="flex flex-col gap-2">
           <span className="text-sm font-medium">
             설명 <span className="font-normal text-muted-foreground">(선택)</span>
           </span>
-          <input
-            type="text"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            maxLength={60}
-            className={fieldClass}
-          />
+          <input type="text" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={60} className={fieldClass} />
         </label>
 
         <div className="flex flex-col gap-3">
@@ -126,40 +106,25 @@ function SettingsForm({ set, onClose, onDelete }: SettingsFormProps) {
           </div>
           <label className="relative block">
             <span className="sr-only">단어 검색</span>
-            <Search
-              className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="단어 또는 뜻 검색"
-              className={cn(fieldClass, 'rounded-full pl-11')}
-            />
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="단어 또는 뜻 검색" className={cn(fieldClass, "rounded-full pl-11")} />
           </label>
           <ul className="max-h-56 overflow-y-auto rounded-2xl border border-border bg-background">
             {filtered.length === 0 ? (
-              <li className="py-8 text-center text-sm text-muted-foreground">
-                조건에 맞는 단어가 없어요.
-              </li>
+              <li className="py-8 text-center text-sm text-muted-foreground">조건에 맞는 단어가 없어요.</li>
             ) : (
               filtered.map((word) => (
                 <li key={word.id} className="border-b border-border last:border-b-0">
-                  <label className="flex cursor-pointer items-center gap-4 px-4 py-2.5 transition-colors hover:bg-muted has-[:checked]:bg-secondary">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(word.id)}
-                      onChange={() => toggleWord(word.id)}
-                      className="size-4 shrink-0 accent-primary"
-                    />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="font-serif text-base font-semibold">{word.word}</span>
-                      <span className="truncate text-sm text-muted-foreground">
-                        {meaningText(word)}
-                      </span>
-                    </span>
-                  </label>
+                  <div className="flex items-center gap-4 px-4 py-2.5 transition-colors hover:bg-muted has-[:checked]:bg-secondary">
+                    <input type="checkbox" checked={selected.has(word.id)} onChange={() => toggleWord(word.id)} aria-label={`${word.word} 세트에 포함`} className="size-4 shrink-0 accent-primary" />
+                    <button
+                      type="button"
+                      onClick={() => setSelectedWord(word)}
+                      className="flex min-w-0 flex-1 flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <WordEntry word={word} compactPos className="text-muted-foreground" wordClassName="text-foreground" />
+                    </button>
+                  </div>
                 </li>
               ))
             )}
@@ -178,11 +143,7 @@ function SettingsForm({ set, onClose, onDelete }: SettingsFormProps) {
             >
               삭제
             </button>
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              className="h-9 rounded-full border border-border px-4 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
-            >
+            <button type="button" onClick={() => setConfirming(false)} className="h-9 rounded-full border border-border px-4 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">
               취소
             </button>
           </div>
@@ -214,6 +175,18 @@ function SettingsForm({ set, onClose, onDelete }: SettingsFormProps) {
           </button>
         </div>
       </div>
+
+      {selectedWord && (
+        <WordModal
+          word={selectedWord}
+          open
+          onOpenChange={(open) => {
+            if (!open) setSelectedWord(undefined);
+          }}
+          known={knownIds.has(selectedWord.id)}
+          onToggleKnown={() => toggleKnown(selectedWord.id)}
+        />
+      )}
     </>
-  )
+  );
 }
