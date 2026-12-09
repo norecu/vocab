@@ -1,11 +1,11 @@
 [
   {
     "route": "/game",
-    "firstLoadUncompressedJsBytes": 610734,
+    "firstLoadUncompressedJsBytes": 610594,
     "firstLoadChunkPaths": [
       ".next-host/static/chunks/2tlkntku3k6su.js",
       ".next-host/static/chunks/2cgd8b8aukniw.js",
-      ".next-host/static/chunks/1eb03g0yb69b5.js",
+      ".next-host/static/chunks/3p82psezy7yrn.js",
       ".next-host/static/chunks/35rn5qq7pag7_.js",
       ".next-host/static/chunks/310vm2bl3xxpt.js",
       ".next-host/static/chunks/3lychaamtufj_.js",
