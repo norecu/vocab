@@ -1,0 +1,9 @@
+{
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/game/page": "app/game/page.js",
+  "/page": "app/page.js",
+  "/study/page": "app/study/page.js",
+  "/test/page": "app/test/page.js",
+  "/words/page": "app/words/page.js"
+}
